@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CaseBrief — AI Legal Evidence Investigation | FOR07 | HACKDAY 2.0</title>
+<title>CaseBrief — Rule-Based Legal Evidence Investigation | FOR07 | HACKDAY 2.0</title>
 <style>
   :root{
     --bg:#14110d; --panel:#1e1a14; --panel2:#26211a; --line:#3a3226;
@@ -117,7 +117,7 @@
 <header>
   <div>
     <h1>Case<span class="gold">Brief</span></h1>
-    <div class="tag">AI-powered legal evidence investigation &amp; case preparation — the client's story, checked against the evidence, before court, not in court.</div>
+    <div class="tag">Rule-based legal evidence investigation &amp; case preparation — the client's story, checked against the evidence, before court, not in court. Extraction is deterministic pattern matching, not an AI model — every flag shows its source excerpt so a human decides.</div>
   </div>
   <div>
     <div class="badge sans">HACKDAY 2.0 · FOR07 Contradiction Hunter · Dummy data only</div>
@@ -128,9 +128,14 @@
 </header>
 
 <main>
+  <section id="summaryStrip" class="signature hidden" style="padding:16px 20px">
+    <div id="summaryStripText" class="sans" style="font-size:16px;line-height:1.6"></div>
+    <p class="hint" style="margin:6px 0 0">Sample case is already analysed — scroll for detail, or edit the statement/documents and results re-run automatically. Flags are “possible mismatch — needs checking”, never a verdict.</p>
+  </section>
+
   <!-- Three signature innovations -->
   <div class="grid3">
-    <div class="sigcard"><div class="k">SIGNATURE INNOVATION 1</div><h3>Claim–Evidence Matrix</h3><p>What does the evidence support? Every client claim classified — Verified, Partial, Contradicted, No evidence, or Not Assessable.</p></div>
+    <div class="sigcard"><div class="k">SIGNATURE INNOVATION 1</div><h3>Claim–Evidence Matrix</h3><p>What does the evidence support? Every client claim classified — Supported by document, Partially supported, Possible mismatch (needs checking), No evidence, or Not Assessable. Document support is not independent proof.</p></div>
     <div class="sigcard"><div class="k">SIGNATURE INNOVATION 2</div><h3>Evidence Gap Detector</h3><p>What is still missing? For each claim, exactly what information is needed to establish it — before filing, not during cross-examination.</p></div>
     <div class="sigcard"><div class="k">SIGNATURE INNOVATION 3</div><h3>Source Traceability</h3><p>Where is the proof? Every finding links to its source document, section/line reference and original excerpt. Click any source to see it.</p></div>
   </div>
@@ -138,7 +143,7 @@
   <div class="grid2">
     <section>
       <h2><span class="step">1</span>Client Statement Intake</h2>
-      <p class="hint">What the client told the lawyer — converted into structured, checkable claims. Edit freely; analysis re-runs on your text.</p>
+      <p class="hint">What the client told the lawyer — converted into structured, checkable claims. Edit freely — analysis re-runs automatically as you type (debounced). Your work is saved in this browser and restored on reload.</p>
       <textarea id="statement"></textarea>
       <p class="hint" style="margin-top:10px">Case type (drives the missing-document checklist):</p>
       <select id="caseType">
@@ -151,7 +156,7 @@
 
     <section>
       <h2><span class="step">2</span>Evidence Locker</h2>
-      <p class="hint">Originals are SHA-256 fingerprinted on entry and preserved. Edits create new versions — the original fingerprint never changes.</p>
+      <p class="hint">Originals are SHA-256 fingerprinted on entry and the original text is preserved below each document. Edits create new versions — the original text and fingerprint never change.</p>
       <div id="docs"></div>
       <div class="actions"><button class="ghost" onclick="addDoc('','',true)">+ Add document</button></div>
     </section>
@@ -159,12 +164,12 @@
 
   <div class="actions" style="justify-content:center">
     <button onclick="runAnalysis(true)" style="font-size:17px;padding:15px 38px">⚖️ Analyse Case</button>
-    <button class="ghost" onclick="loadSample()">↺ Reload sample case</button>
+    <button class="ghost" onclick="resetToSample()">↺ Reset to sample case</button>
   </div>
 
   <section id="results" class="hidden">
     <h2>Case Health at a Glance</h2>
-    <p class="hint">Flags mean <b>“needs review”</b> — a prompt for the lawyer to ask, never proof that anyone is lying. Extraction confidence (how sure we read it) is shown separately from evidence support (whether documents back it).</p>
+    <p class="hint">Flags mean <b>“possible mismatch — needs checking”</b> — a prompt for the lawyer to ask, never proof that anyone is lying. *Extraction heuristic = pattern strength of the match, not measured accuracy; it is shown separately from evidence support. “Supported by document” means a document mentions the same value — if that document is the complainant's own FIR narration, it is not independent proof.</p>
     <div class="summary" id="stats"></div>
   </section>
 
@@ -172,13 +177,13 @@
     <h2><span class="step">3</span>Claim–Evidence Matrix</h2>
     <p class="hint">Five classifications. Lawyer review: tick <b>Approve</b> or correct the claim value — only approved findings are marked lawyer-approved in the brief.</p>
     <div style="overflow-x:auto"><table>
-      <thead><tr><th>Claim (from client)</th><th>Type</th><th>Extraction confidence</th><th>Evidence support</th><th>Severity</th><th>Evidence says (source)</th><th>Lawyer review</th></tr></thead>
+      <thead><tr><th>Claim (from client)</th><th>Type</th><th>Extraction heuristic*</th><th>Evidence support</th><th>Severity</th><th>Evidence says (source)</th><th>Lawyer review</th></tr></thead>
       <tbody id="matrix"></tbody>
     </table></div>
   </section>
 
   <section id="flagsWrap" class="hidden">
-    <h2><span class="step">4</span>Mismatch Flags — Needs Review</h2>
+    <h2><span class="step">4</span>Possible Mismatches — Needs Checking</h2>
     <div id="flags"></div>
   </section>
 
@@ -210,10 +215,10 @@
 
   <section id="briefWrap" class="hidden">
     <h2><span class="step">9</span>Lawyer Brief — Editable, Evidence-Linked</h2>
-    <p class="hint">Edit before export. Every finding carries its source reference inline; lawyer-approved findings are marked ✓.</p>
+    <p class="hint">Edit before export — your edits are preserved (approving findings or re-running analysis will not overwrite them; use Regenerate to rebuild). Every finding carries its source reference inline; lawyer-approved findings are marked ✓.</p>
     <textarea id="brief" aria-label="Lawyer brief"></textarea>
     <div class="actions" style="margin-top:14px">
-      <button onclick="regenerateBrief()">↻ Regenerate from approved findings</button>
+      <button onclick="regenerateBriefManual()">↻ Regenerate from approved findings</button>
       <button class="ghost" onclick="copyBrief()">📋 Copy brief</button>
       <button class="ghost" onclick="window.print()">🖨 Print / Save PDF</button>
     </div>
@@ -267,9 +272,44 @@
 <script>
 /* ================= CORE ANALYSIS (pure functions, node-testable) ================= */
 const MONTHS={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
-/* Extraction confidence = how reliably the pattern reads this fact type.
+/* Extraction heuristic = pattern strength only, NOT measured accuracy.
    Deliberately separate from evidence support (whether documents back it). */
-const CONFIDENCE={Date:0.98,Amount:0.97,Vehicle:0.99,Reference:0.95,Location:0.85,Person:0.80,Timeframe:0.60};
+const CONFIDENCE={Date:0.95,Amount:0.90,Vehicle:0.95,Reference:0.90,Location:0.75,Person:0.78,Timeframe:0.50};
+/* Context tags: a conflict is only flagged when both facts describe the same
+   kind of event. Unrelated facts (court fees, rent) are not comparable. */
+const CONTEXTS={
+  loan:['loan','borrow','repay','repayment','friendly loan'],
+  payment:['receipt','received','paid','payment','cash','transfer','acknowledg'],
+  meeting:['met','meeting','arrived','refused','threaten','incident','near '],
+  agreement:['agreement','signed','promissory'],
+  court:['court fee','court fees','filing fee','stamp duty'],
+  rent:['rent','landlord','tenant','lease'],
+  vehicle:['vehicle','car','drove','arrived in']
+};
+function contextOf(text, idx){
+  const start=Math.max(text.lastIndexOf('.',idx-1),text.lastIndexOf('\n',idx-1))+1;
+  let end=text.indexOf('.',idx); if(end<0) end=text.length;
+  const sentence=text.slice(start,end+1).toLowerCase();
+  const tags=Object.keys(CONTEXTS).filter(k=>CONTEXTS[k].some(w=>sentence.includes(w)));
+  return {sentence:sentence.trim(),tags};
+}
+function comparable(a,b){
+  if(!a.tags||!b.tags||!a.tags.length||!b.tags.length) return true;
+  /* Exclusive contexts: court fees / rent are different facts unless both say so */
+  for(const t of ['court','rent'])
+    if(a.tags.includes(t)!==b.tags.includes(t)) return false;
+  if(a.tags.some(t=>b.tags.includes(t))) return true;
+  /* loan amount vs payment receipt describe the same money event */
+  const money=['loan','payment','agreement'];
+  if(a.tags.some(t=>money.includes(t))&&b.tags.some(t=>money.includes(t))) return true;
+  return false;
+}
+/* Source registry: buttons carry only a numeric id (no inline-quoted text),
+   so handlers cannot break on quotes in excerpts. */
+let sourceRegistry=[];
+function registerSource(doc,ref,excerpt,raw){ sourceRegistry.push({doc,ref:ref||'§1',excerpt,raw}); return sourceRegistry.length-1; }
+function getSource(id){ return sourceRegistry[id]||null; }
+function resetSources(){ sourceRegistry=[]; }
 
 function excerptAround(text, idx, len){
   const s=Math.max(0,idx-70), e=Math.min(text.length, idx+len+70);
@@ -279,8 +319,15 @@ function lineRef(text, idx){ return '§'+(text.slice(0,idx).split(/\n|(?<=\.)\s+
 
 function extractFacts(text){
   const facts=[]; let m;
-  const push=(type,value,raw,idx)=>facts.push({type,value,raw,excerpt:excerptAround(text,idx,raw.length),
-    ref:lineRef(text,idx),confidence:CONFIDENCE[type]||0.7});
+  const push=(type,value,raw,idx)=>{
+    let conf=CONFIDENCE[type]||0.7;
+    if(type==='Amount'&&/,/.test(raw)) conf+=0.03;
+    if(type==='Amount'&&/^(₹|INR)/.test(raw)) conf+=0.02;
+    if(type==='Person'&&/^(Mr|Mrs|Ms)\./.test(raw)) conf+=0.05;
+    const ctx=contextOf(text,idx);
+    facts.push({type,value,raw,excerpt:excerptAround(text,idx,raw.length),
+      ref:lineRef(text,idx),confidence:Math.min(conf,0.98),tags:ctx.tags,context:ctx.sentence});
+  };
   const dateRe=/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/gi;
   while((m=dateRe.exec(text)))
     push('Date',m[3]+'-'+String(MONTHS[m[2].toLowerCase()]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0'),m[0],m.index);
@@ -303,11 +350,11 @@ function extractFacts(text){
 }
 
 function severityFor(row){
-  if(row.status==='Verified') return null;
+  if(row.status==='Supported by document') return null;
   if(row.status==='Not Assessable') return 'Low';
   if(row.status==='No evidence') return row.type==='Amount'||row.type==='Person'?'High':'Medium';
   if(row.status==='Partially supported') return 'Medium';
-  /* Contradicted */
+  /* Possible mismatch */
   if(row.type==='Amount'&&row.evidence){
     const a=+row.value,b=+row.evidence.value, pct=Math.abs(a-b)/Math.max(a,b);
     return pct>0.2?'High':pct>0.05?'Medium':'Low';
@@ -335,15 +382,25 @@ function analyse(statement, docs){
     } else {
       const sameType=docFacts.filter(f=>f.type===c.type);
       const exact=sameType.find(f=>f.value===c.value);
-      if(exact) row={...c,status:'Verified',evidence:exact};
+      if(exact) row={...c,status:'Supported by document',evidence:exact,
+        reason:'A document mentions the same value — that is document support, not independent proof.'};
       else if(c.type==='Person'&&sameType.find(f=>f.value.split(' ')[0]===c.value.split(' ')[0]))
         row={...c,status:'Partially supported',evidence:sameType.find(f=>f.value.split(' ')[0]===c.value.split(' ')[0]),
           reason:'First name matches; full identity not established in documents.'};
-      else if(sameType.length){
+      else {
+        /* Only flag a possible mismatch against a comparable fact (same kind
+           of event). Different facts are labelled not comparable, not flagged. */
         const claimVals=new Set(claims.filter(x=>x.type===c.type).map(x=>x.value));
-        row={...c,status:'Contradicted',evidence:sameType.find(f=>!claimVals.has(f.value))||sameType[0]};
+        const candidates=sameType.filter(f=>!claimVals.has(f.value));
+        const match=candidates.find(f=>comparable(c,f));
+        if(match) row={...c,status:'Possible mismatch',evidence:match,
+          reason:c.type==='Amount'
+            ? 'Different amount in a comparable document — could be a part payment or a different sum; needs checking, not a verdict.'
+            : 'Comparable document gives a different value — needs checking, not a verdict.'};
+        else if(candidates.length) row={...c,status:'No evidence',evidence:null,
+          reason:'Documents mention other '+c.type.toLowerCase()+' values, but for different facts — not comparable, so no mismatch is flagged.'};
+        else row={...c,status:'No evidence',evidence:null};
       }
-      else row={...c,status:'No evidence',evidence:null};
     }
     row.severity=severityFor(row);
     row.id='claim-'+rows.length;
@@ -356,26 +413,26 @@ function analyse(statement, docs){
 function evidenceGaps(rows, docs, checks){
   const gaps=[];
   const allText=docs.map(d=>(d.title+' '+d.text).toLowerCase()).join('\n');
-  const hasTransferTrail=/bank|transfer|utr|neft|imps|upi/.test(allText);
+  const hasTransferTrail=/bank statement|account statement|transfer (proof|record|receipt|details)|utr|neft|imps|upi (payment|transfer|record|ref)/.test(allText);
   for(const r of rows){
-    if(r.status==='Contradicted')
-      gaps.push({claim:r,severity:r.severity,gap:`Conflicting ${r.type.toLowerCase()} values ("${r.raw}" vs "${r.evidence.raw}" in ${r.evidence.doc}) — no authoritative source identified yet to settle which is correct.`});
+    if(r.status==='Possible mismatch')
+      gaps.push({claim:r,severity:r.severity,gap:`Possibly conflicting ${r.type.toLowerCase()} values ("${r.raw}" vs "${r.evidence.raw}" in ${r.evidence.doc}) — no authoritative source identified yet to settle which is correct.`});
     else if(r.status==='No evidence')
       gaps.push({claim:r,severity:r.severity,gap:`No document establishes the ${r.type.toLowerCase()} "${r.raw}" — obtain a corroborating record before relying on it.`});
     else if(r.status==='Partially supported')
       gaps.push({claim:r,severity:r.severity,gap:`"${r.raw}" is only partly established — documents show "${r.evidence.raw}" (${r.evidence.doc}); full legal identity (surname / ID proof) is missing.`});
     else if(r.status==='Not Assessable')
       gaps.push({claim:r,severity:'Low',gap:`"${r.raw}" is relative, not a date — pin it to an exact calendar date so it can be checked against documents.`});
-    else if(r.status==='Verified'&&r.type==='Amount'&&!hasTransferTrail)
+    else if(r.status==='Supported by document'&&r.type==='Amount'&&!hasTransferTrail)
       gaps.push({claim:r,severity:'Medium',gap:`Amount ${r.raw} is acknowledged, but payment was cash — no bank/transfer trail independently proves who received it. Recipient identity rests on the acknowledgement alone.`});
-    else if(r.status==='Verified'&&r.type==='Vehicle')
+    else if(r.status==='Supported by document'&&r.type==='Vehicle')
       gaps.push({claim:r,severity:'Low',gap:`Vehicle ${r.raw} appears in documents, but ownership/registration record linking it to the opposite party is not in the file.`});
-    else if(r.status==='Verified'&&r.type==='Location')
+    else if(r.status==='Supported by document'&&r.type==='Location')
       gaps.push({claim:r,severity:'Low',gap:`Location ${r.raw} is documented, but no independent witness/CCTV record corroborates presence there.`});
   }
   /* Amount claimed but recipient identity gap even when contradicted */
   const amt=rows.find(r=>r.type==='Amount');
-  if(amt&&!hasTransferTrail&&amt.status!=='Verified')
+  if(amt&&!hasTransferTrail&&amt.status!=='Supported by document')
     gaps.push({claim:amt,severity:'High',gap:`Payment of ${amt.raw} has no bank/transfer trail in the file — a receipt confirms a sum changed hands, but the recipient's identity is not independently established.`});
   (checks||[]).filter(c=>!c.present).forEach(c=>
     gaps.push({claim:null,severity:'Medium',gap:`Missing document: ${c.label}. ${c.why}`}));
@@ -387,7 +444,7 @@ function evidenceGaps(rows, docs, checks){
 function clarificationQueue(rows, gaps, checks){
   const qs=[]; const seen=new Set();
   const add=(q,sev)=>{ if(!seen.has(q)){seen.add(q);qs.push({q,severity:sev||'Medium'});} };
-  rows.filter(r=>r.status==='Contradicted').forEach(r=>
+  rows.filter(r=>r.status==='Possible mismatch').forEach(r=>
     add(`Your statement says ${r.raw}, but ${r.evidence.doc} says ${r.evidence.raw} — can you help me understand which is correct?`,r.severity));
   rows.filter(r=>r.status==='Partially supported').forEach(r=>
     add(`Can you confirm the full legal name and ID details of ${r.raw}? Documents only show "${r.evidence.raw}".`,'Medium'));
@@ -416,9 +473,9 @@ function entityMatches(docs){
       else if(a.type==='Person'&&a.value.split(' ')[0]===b.value.split(' ')[0])
         out.push({type:a.type,kind:'Possible match',a:{...a,doc:A.title},b:{...b,doc:B.title},
           note:`"${a.raw}" (${A.title}) and "${b.raw}" (${B.title}) may be the same person — not assumed; identity needs ID proof.`});
-      else if(a.type==='Amount'||a.type==='Reference')
+      else if((a.type==='Amount'||a.type==='Reference')&&comparable(a,b))
         out.push({type:a.type,kind:'Inconsistency',a:{...a,doc:A.title},b:{...b,doc:B.title},
-          note:`${a.type} differs across documents: "${a.raw}" (${A.title}) vs "${b.raw}" (${B.title}) — needs review.`});
+          note:`${a.type} differs across comparable documents: "${a.raw}" (${A.title}) vs "${b.raw}" (${B.title}) — possible mismatch, needs checking (could be a part payment).`});
     }
   }
   const seen=new Set();
@@ -479,7 +536,7 @@ async function sha256(text){
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
-if(typeof module!=='undefined') module.exports={extractFacts,analyse,evidenceGaps,clarificationQueue,
+if(typeof module!=='undefined') module.exports={extractFacts,analyse,evidenceGaps,clarificationQueue,comparable,contextOf,registerSource,getSource,resetSources,
   entityMatches,checklist,timeline,sha256,severityFor,makeAuditEntry,auditLine,CHECKLISTS,CONFIDENCE};
 </script>
 
@@ -488,7 +545,7 @@ if(typeof module!=='undefined') module.exports={extractFacts,analyse,evidenceGap
 const SAMPLE_STATEMENT=
 `My name is Anita Desai. On 1 December 2026, Mr. Rohan Sharma took a friendly loan from me and signed an agreement at my home. `+
 `I gave him ₹50,000 in cash. He promised to return it within one month. `+
-`On 5 December 2026, I met him near MG Road, Bengaluru to ask for the money back. He arrived in his car, number KA-05-MN-4321, and refused to pay. `+
+`On 5 December 2026, I met him for the repayment meeting near MG Road, Bengaluru to ask for the money back. At that meeting he arrived in his car, number KA-05-MN-4321, and refused to pay. `+
 `He also threatened me and drove away. I want to file a money recovery case against Mr. Rohan Sharma.`;
 
 const SAMPLE_DOCS=[
@@ -497,13 +554,42 @@ const SAMPLE_DOCS=[
  {title:'Cash Receipt',
   text:`Received with thanks from Anita Desai the sum of ₹35,000 towards friendly loan. Signed: Rohan. Date of receipt: 1 December 2026.`},
  {title:'FIR Copy — Police Station',
-  text:`FIR registered on 7 December 2026. Complainant Anita Desai states that on 7 December 2026 near Brigade Road, Bengaluru, the accused arrived in vehicle KA-05-MN-4321, refused to repay the loan and threatened the complainant before leaving.`},
+  text:`FIR registered on 7 December 2026. Complainant Anita Desai states that the same repayment meeting took place on 7 December 2026 near Brigade Road, Bengaluru, where the accused arrived in vehicle KA-05-MN-4321, refused to repay the loan and threatened the complainant before leaving.`},
  {title:'WhatsApp Chat Export',
   text:`Chat between Anita and Rohan. Anita: Please return my money this week. Rohan: I need more time, please wait. Anita: You promised one month.`}
 ];
 
 /* ================= STATE + AUDIT ================= */
 let auditLog=[], docCount=0, lastRows=[], lastGaps=[], lastChecks=[], lastQueue=[], reviewState={};
+let briefEdited=false, restoredFromSave=false;
+const docStore={}; /* id -> {originalText, originalHash, versions:[{v,text,hash,ts}]} */
+const LS_KEY='casebrief-state-v1';
+let saveTimer=null, analysisTimer=null;
+function scheduleAnalysis(){ clearTimeout(analysisTimer); analysisTimer=setTimeout(()=>runAnalysis(false),600); }
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    try{
+      const docs=[...document.querySelectorAll('.doc')].map(d=>({
+        title:d.querySelector('.docTitle').value, text:d.querySelector('.docText').value,
+        originalText:(docStore[d.id]||{}).originalText||'', originalHash:d.dataset.originalHash||'',
+        version:d.dataset.version||'1', versions:(docStore[d.id]||{}).versions||[]}));
+      localStorage.setItem(LS_KEY,JSON.stringify({
+        statement:document.getElementById('statement').value,
+        caseType:document.getElementById('caseType').value,
+        caseName:document.getElementById('caseName').value,
+        docs, reviewState, brief:document.getElementById('brief').value, briefEdited}));
+    }catch(e){/* storage unavailable — demo still works */}
+  },400);
+}
+function loadSavedState(){
+  try{ const raw=localStorage.getItem(LS_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
+function resetToSample(){
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  briefEdited=false; restoredFromSave=false; loadSample();
+}
+window.resetToSample=resetToSample;
 function audit(action,detail){
   auditLog.push(makeAuditEntry(action,detail,new Date().toLocaleString('en-IN',{hour12:false})));
   const el=document.getElementById('audit');
@@ -518,14 +604,20 @@ function highlight(excerpt, raw){
 }
 
 /* ================= EVIDENCE LOCKER (versions + original preserved) ================= */
-function addDoc(title,text,announce){
+function addDoc(title,text,announce,saved){
   docCount++;
   const div=document.createElement('div'); div.className='doc'; div.id='doc'+docCount;
-  div.dataset.version='0'; div.dataset.originalHash='';
+  div.dataset.version=(saved&&saved.version)||'0';
+  div.dataset.originalHash=(saved&&saved.originalHash)||'';
+  docStore[div.id]={originalText:(saved&&saved.originalText)||text||'',
+    originalHash:(saved&&saved.originalHash)||'',
+    versions:(saved&&saved.versions)||[]};
   div.innerHTML=`<input class="docTitle" value="${esc(title).replace(/"/g,'&quot;')}" placeholder="Document title">
     <textarea class="docText" style="margin-top:8px" placeholder="Paste document text (dummy data only)">${esc(text)}</textarea>
     <div class="hash"><b>SHA-256 (current version):</b> <span class="hashVal">computing…</span></div>
-    <div class="versions"></div>`;
+    <div class="versions"></div>
+    <details style="margin-top:8px"><summary class="sans" style="cursor:pointer;color:var(--muted);font-size:12.5px">View preserved original</summary>
+    <div class="excerpt originalText" style="margin-top:8px"></div></details>`;
   document.getElementById('docs').appendChild(div);
   let timer=null;
   const fingerprint=async(isEdit)=>{
@@ -533,19 +625,23 @@ function addDoc(title,text,announce){
     const h=await sha256(t+'\n'+x);
     const prev=div.querySelector('.hashVal').textContent;
     div.querySelector('.hashVal').textContent=h;
+    const store=docStore[div.id];
     if(!div.dataset.originalHash){
-      div.dataset.originalHash=h; div.dataset.version='1';
-      div.querySelector('.versions').innerHTML=
-        `v1 (original, preserved): <span style="font-family:Consolas,monospace">${h.slice(0,16)}…</span>`;
+      div.dataset.originalHash=h; store.originalHash=h; div.dataset.version='1';
+      store.originalText=x;
+      store.versions=[{v:1,text:x,hash:h,ts:new Date().toLocaleString('en-IN',{hour12:false})}];
       audit('DOCUMENT ADDED',`"${t||'Untitled'}" fingerprinted, original SHA-256 ${h.slice(0,16)}…`);
     } else if(isEdit&&h!==prev&&prev.length===64){
       const v=+div.dataset.version+1; div.dataset.version=String(v);
-      div.querySelector('.versions').innerHTML+=
-        `<br>v${v} (edited ${new Date().toLocaleTimeString('en-IN',{hour12:false})}): <span style="font-family:Consolas,monospace">${h.slice(0,16)}…</span> — original v1 fingerprint unchanged`;
-      audit('DOCUMENT EDITED',`"${t||'Untitled'}" → version ${v}, new fingerprint ${h.slice(0,16)}… (original preserved)`);
+      store.versions.push({v,text:x,hash:h,ts:new Date().toLocaleString('en-IN',{hour12:false})});
+      audit('DOCUMENT EDITED',`"${t||'Untitled'}" → version ${v}, new fingerprint ${h.slice(0,16)}… (original text + fingerprint preserved)`);
     }
+    div.querySelector('.versions').innerHTML=store.versions.map(ver=>
+      `v${ver.v}${ver.v===1?' (original, preserved)':''} · ${esc(ver.ts)}: <span style="font-family:Consolas,monospace">${ver.hash.slice(0,16)}…</span>`).join('<br>');
+    div.querySelector('.originalText').textContent=store.originalText||'(empty)';
+    saveState();
   };
-  const onEdit=()=>{clearTimeout(timer);timer=setTimeout(()=>fingerprint(true),900);};
+  const onEdit=()=>{clearTimeout(timer);timer=setTimeout(()=>fingerprint(true),900);scheduleAnalysis();saveState();};
   div.querySelector('.docText').addEventListener('input',onEdit);
   div.querySelector('.docTitle').addEventListener('input',onEdit);
   fingerprint(false);
@@ -560,10 +656,28 @@ function collectDocs(){
 }
 function loadSample(){
   document.getElementById('statement').value=SAMPLE_STATEMENT;
-  document.getElementById('docs').innerHTML=''; docCount=0; reviewState={};
+  document.getElementById('caseType').value='Money Recovery';
+  document.getElementById('caseName').value='Desai v. Sharma — Money Recovery';
+  document.getElementById('docs').innerHTML=''; docCount=0; reviewState={}; briefEdited=false;
   audit('CASE LOADED','Sample case (fictional) loaded into confidential workspace');
   SAMPLE_DOCS.forEach(d=>addDoc(d.title,d.text));
   setTimeout(()=>runAnalysis(false),350);
+}
+function restoreOrSample(){
+  const saved=loadSavedState();
+  if(saved&&saved.statement){
+    restoredFromSave=true;
+    document.getElementById('statement').value=saved.statement;
+    if(saved.caseType) document.getElementById('caseType').value=saved.caseType;
+    if(saved.caseName) document.getElementById('caseName').value=saved.caseName;
+    reviewState=saved.reviewState||{};
+    briefEdited=!!saved.briefEdited;
+    audit('CASE RESTORED','Saved work restored from this browser (localStorage)');
+    (saved.docs||[]).forEach(d=>addDoc(d.title,d.text,false,d));
+    setTimeout(()=>{ runAnalysis(false);
+      if(briefEdited&&saved.brief) document.getElementById('brief').value=saved.brief;
+    },350);
+  } else loadSample();
 }
 
 /* ================= SOURCE TRACEABILITY VIEWER ================= */
@@ -575,11 +689,20 @@ function showSource(docTitle, ref, excerpt, raw){
   audit('SOURCE VIEWED',`${docTitle} ${ref||''}`);
 }
 window.showSource=showSource;
-const srcBtn=(doc,ref,excerpt,raw,label)=>
-  `<button class="srclink" onclick="showSource(${JSON.stringify(doc)},${JSON.stringify(ref||'§1')},${JSON.stringify(excerpt)},${JSON.stringify(raw)})">${esc(label||('🔎 '+doc+' '+(ref||'')))}</button>`;
+const srcBtn=(doc,ref,excerpt,raw,label)=>{
+  const id=registerSource(doc,ref,excerpt,raw);
+  return `<button type="button" class="srclink" data-source-id="${id}">${esc(label||('🔎 '+doc+' '+(ref||'')))}</button>`;
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest?e.target.closest('[data-source-id]'):null;
+  if(!b) return;
+  const s=getSource(+b.dataset.sourceId);
+  if(s) showSource(s.doc,s.ref,s.excerpt,s.raw);
+});
 
 /* ================= ANALYSIS + RENDER ================= */
 async function runAnalysis(manual){
+  resetSources();
   const statement=document.getElementById('statement').value;
   const docs=collectDocs();
   const caseType=document.getElementById('caseType').value;
@@ -588,19 +711,29 @@ async function runAnalysis(manual){
   lastGaps=evidenceGaps(lastRows,docs,lastChecks);
   lastQueue=clarificationQueue(lastRows,lastGaps,lastChecks);
   const entities=entityMatches(docs);
-  const counts={'Verified':0,'Partially supported':0,'Contradicted':0,'No evidence':0,'Not Assessable':0};
+  const counts={'Supported by document':0,'Partially supported':0,'Possible mismatch':0,'No evidence':0,'Not Assessable':0};
   lastRows.forEach(r=>counts[r.status]++);
-  audit('ANALYSIS RUN',`${lastRows.length} claims · ${counts['Contradicted']} contradicted · ${lastGaps.length} evidence gaps · ${lastQueue.length} clarification questions`);
+  audit('ANALYSIS RUN',`${lastRows.length} claims · ${counts['Possible mismatch']} possible mismatches · ${lastGaps.length} evidence gaps · ${lastQueue.length} clarification questions`);
+  const order={High:0,Medium:1,Low:2};
+  const flagList=lastRows.filter(r=>r.status==='Possible mismatch')
+    .sort((a,b)=>order[a.severity]-order[b.severity])
+    .map(r=>`${r.type.toLowerCase()} ${r.severity.toUpperCase()}`).join(', ');
+  document.getElementById('summaryStripText').innerHTML=
+    `<b>${counts['Possible mismatch']} possible mismatch${counts['Possible mismatch']===1?'':'es'} — needs checking</b>${flagList?': '+esc(flagList):''}`+
+    ` · ${counts['Supported by document']} supported by document · ${counts['Partially supported']} partial · ${lastGaps.length} evidence gaps · ${lastQueue.length} questions for the client.`+
+    (restoredFromSave?' <span style="color:var(--muted)">(restored saved work — Reset returns to the sample)</span>':'');
+  document.getElementById('summaryStrip').classList.remove('hidden');
+  saveState();
 
   document.getElementById('stats').innerHTML=
-    `<div class="stat"><div class="n ok">${counts['Verified']}</div><div class="l">✅ Verified</div></div>
+    `<div class="stat"><div class="n ok">${counts['Supported by document']}</div><div class="l">✅ Supported by document</div></div>
      <div class="stat"><div class="n warn">${counts['Partially supported']}</div><div class="l">⚠️ Partially supported</div></div>
-     <div class="stat"><div class="n miss">${counts['Contradicted']}</div><div class="l">🔴 Contradicted — needs review</div></div>
+     <div class="stat"><div class="n miss">${counts['Possible mismatch']}</div><div class="l">🔴 Possible mismatch — needs checking</div></div>
      <div class="stat"><div class="n" style="color:var(--grey)">${counts['No evidence']}</div><div class="l">❓ No evidence yet</div></div>
      <div class="stat"><div class="n na">${counts['Not Assessable']}</div><div class="l">🟣 Not Assessable</div></div>
      <div class="stat"><div class="n" style="color:var(--gold2)">${lastGaps.length}</div><div class="l">🕳 Evidence gaps</div></div>`;
 
-  const pill={'Verified':'p-verified','Partially supported':'p-partial','Contradicted':'p-contradicted','No evidence':'p-none','Not Assessable':'p-na'};
+  const pill={'Supported by document':'p-verified','Partially supported':'p-partial','Possible mismatch':'p-contradicted','No evidence':'p-none','Not Assessable':'p-na'};
   document.getElementById('matrix').innerHTML=lastRows.map(r=>{
     const st=reviewState[r.id]||{};
     return `<tr>
@@ -615,16 +748,16 @@ async function runAnalysis(manual){
        <input class="claimEdit" placeholder="Correct claim value…" value="${esc(st.corrected||'')}" onchange="correctFinding('${r.id}',this.value)"></td>
     </tr>`;}).join('');
 
-  const flags=lastRows.filter(r=>r.status==='Contradicted'||r.status==='Partially supported');
+  const flags=lastRows.filter(r=>r.status==='Possible mismatch'||r.status==='Partially supported');
   document.getElementById('flags').innerHTML=flags.length?flags.map(r=>
     `<div class="flag ${r.severity==='Medium'?'med':r.severity==='Low'?'low':''}">
-     <h3>${r.status==='Contradicted'?'🔴':'⚠️'} ${r.type} mismatch — needs review <span class="sev sev-${r.severity}">${r.severity.toUpperCase()} SEVERITY</span></h3>
+     <h3>${r.status==='Possible mismatch'?'🔴':'⚠️'} ${r.type} possible mismatch — needs checking <span class="sev sev-${r.severity}">${r.severity.toUpperCase()} REVIEW PRIORITY</span></h3>
      <div class="side">
-       <div class="excerpt"><span class="src">Client statement · ${esc(r.ref)}</span>${highlight(r.excerpt,r.raw)}</div>
-       <div class="excerpt"><span class="src">${esc(r.evidence.doc)} · ${esc(r.evidence.ref)}</span>${highlight(r.evidence.excerpt,r.evidence.raw)}</div>
+       <div class="excerpt"><span class="src">Client statement · ${esc(r.ref)}</span>${highlight(r.excerpt,r.raw)}<br>${srcBtn('Client statement',r.ref,r.excerpt,r.raw,'🔎 view statement source')}</div>
+       <div class="excerpt"><span class="src">${esc(r.evidence.doc)} · ${esc(r.evidence.ref)}</span>${highlight(r.evidence.excerpt,r.evidence.raw)}<br>${srcBtn(r.evidence.doc,r.evidence.ref,r.evidence.excerpt,r.evidence.raw,'🔎 view document source')}</div>
      </div>
      <p class="hint" style="margin-top:10px">Suggested question: “Your statement says <b>${esc(r.raw)}</b>, but ${esc(r.evidence.doc)} says <b>${esc(r.evidence.raw)}</b> — can you help me understand which is correct?”</p></div>`).join('')
-    :'<p class="ok">No mismatches found. 🎉</p>';
+    :'<p class="ok">No possible mismatches found. 🎉</p>';
 
   document.getElementById('gaps').innerHTML=lastGaps.length?lastGaps.map(g=>
     `<div class="gap"><span class="sev sev-${g.severity}">${g.severity.toUpperCase()}</span> <b>Gap:</b> ${esc(g.gap)}</div>`).join('')
@@ -643,10 +776,10 @@ async function runAnalysis(manual){
      <span class="why">Why it matters: ${esc(c.why)}</span></li>`).join('');
 
   const tl=timeline(statement,docs);
-  const conflictDates=new Set(lastRows.filter(r=>r.type==='Date'&&r.status==='Contradicted')
+  const conflictDates=new Set(lastRows.filter(r=>r.type==='Date'&&r.status==='Possible mismatch')
     .flatMap(r=>[r.value,r.evidence.value]));
   const tlHtml=items=>items.length?items.map(t=>
-    `<div class="${conflictDates.has(t.date)?'conflict':''}"><b>${esc(t.raw)}</b> — ${esc(t.source)}${conflictDates.has(t.date)?' <span class="miss">⚠️ date conflict</span>':''}
+    `<div class="${conflictDates.has(t.date)?'conflict':''}"><b>${esc(t.raw)}</b> — ${esc(t.source)}${conflictDates.has(t.date)?' <span class="miss">⚠️ possible date mismatch</span>':''}
      <br><span style="color:var(--muted);font-size:12.5px">${esc(t.excerpt)}</span></div>`).join('')
     :'<p class="hint">No dates found.</p>';
   document.getElementById('tlClient').innerHTML=tlHtml(tl.client);
@@ -662,13 +795,13 @@ function approveFinding(id,checked){
   reviewState[id]={...(reviewState[id]||{}),approved:checked};
   const r=lastRows.find(x=>x.id===id);
   audit(checked?'FINDING APPROVED':'APPROVAL WITHDRAWN',`${r?r.type+' "'+r.raw+'"':id} ${checked?'approved by lawyer':'approval removed'}`);
-  regenerateBrief(true);
+  regenerateBrief(true); saveState();
 }
 function correctFinding(id,value){
   reviewState[id]={...(reviewState[id]||{}),corrected:value.trim()};
   const r=lastRows.find(x=>x.id===id);
   audit('FINDING CORRECTED',`${r?r.type+' "'+r.raw+'"':id} corrected to "${value.trim()}" by lawyer`);
-  regenerateBrief(true);
+  regenerateBrief(true); saveState();
 }
 window.approveFinding=approveFinding; window.correctFinding=correctFinding;
 
@@ -677,7 +810,7 @@ function buildBrief(){
   const caseType=document.getElementById('caseType').value;
   const caseName=document.getElementById('caseName').value;
   const statement=document.getElementById('statement').value;
-  const counts={'Verified':0,'Partially supported':0,'Contradicted':0,'No evidence':0,'Not Assessable':0};
+  const counts={'Supported by document':0,'Partially supported':0,'Possible mismatch':0,'No evidence':0,'Not Assessable':0};
   lastRows.forEach(r=>counts[r.status]++);
   const mark=r=>(reviewState[r.id]&&reviewState[r.id].approved)?' ✓ [lawyer-approved]':' [pending lawyer review]';
   const val=r=>(reviewState[r.id]&&reviewState[r.id].corrected)||r.raw;
@@ -691,14 +824,14 @@ CLIENT STATEMENT
 ${statement}
 
 CLAIM–EVIDENCE MATRIX SUMMARY
-  ✅ Verified: ${counts['Verified']}   ⚠️ Partial: ${counts['Partially supported']}   🔴 Contradicted: ${counts['Contradicted']}   ❓ No evidence: ${counts['No evidence']}   🟣 Not Assessable: ${counts['Not Assessable']}
+  ✅ Supported by document: ${counts['Supported by document']}   ⚠️ Partial: ${counts['Partially supported']}   🔴 Possible mismatch (needs checking): ${counts['Possible mismatch']}   ❓ No evidence: ${counts['No evidence']}   🟣 Not Assessable: ${counts['Not Assessable']}
 
-VERIFIED POINTS
-${lastRows.filter(r=>r.status==='Verified').map(r=>`  ✅ ${r.type}: ${val(r)} — matches ${r.evidence.doc}${src(r)}${mark(r)}`).join('\n')||'  None'}
+SUPPORTED BY DOCUMENT (not independent proof)
+${lastRows.filter(r=>r.status==='Supported by document').map(r=>`  ✅ ${r.type}: ${val(r)} — matches ${r.evidence.doc}${src(r)}${mark(r)}`).join('\n')||'  None'}
 
-RED FLAGS — NEEDS REVIEW
-${lastRows.filter(r=>r.status==='Contradicted'||r.status==='Partially supported')
-  .map(r=>`  ${r.status==='Contradicted'?'🔴':'⚠️'} [${r.severity}] ${r.type}: statement says "${val(r)}" [Source: Client statement, ${r.ref}] but ${r.evidence.doc} says "${r.evidence.raw}"${src(r)}${mark(r)}`).join('\n')||'  None'}
+POSSIBLE MISMATCHES — NEEDS CHECKING
+${lastRows.filter(r=>r.status==='Possible mismatch'||r.status==='Partially supported')
+  .map(r=>`  ${r.status==='Possible mismatch'?'🔴':'⚠️'} [${r.severity} review priority] ${r.type}: statement says "${val(r)}" [Source: Client statement, ${r.ref}] but ${r.evidence.doc} says "${r.evidence.raw}"${src(r)}${mark(r)}`).join('\n')||'  None'}
 
 EVIDENCE GAPS — WHAT IS STILL MISSING
 ${lastGaps.map(g=>`  🕳 [${g.severity}] ${g.gap}`).join('\n')||'  None detected.'}
@@ -710,14 +843,28 @@ CLIENT CLARIFICATION QUEUE
 ${lastQueue.map((q,i)=>`  ${i+1}. [${q.severity}] ${q.q}`).join('\n')||'  None.'}
 
 NOTE: Flags are review prompts based on source excerpts, not proof of
-wrongdoing. Extraction confidence is separate from evidence support.
+wrongdoing. Extraction is rule-based pattern matching; the extraction
+heuristic is pattern strength, not measured accuracy, and is separate
+from evidence support. Document support is not independent proof —
+an FIR records the complainant's own narration.
 Only findings marked ✓ were approved by the reviewing lawyer.
 All data in this demo is fictional.`;
 }
-function regenerateBrief(silent){
+function regenerateBrief(silent,force){
+  if(briefEdited&&!force){
+    /* Preserve the lawyer's edits: approvals/re-analysis never overwrite them. */
+    saveState(); return;
+  }
   document.getElementById('brief').value=buildBrief();
+  briefEdited=false;
   if(!silent) audit('BRIEF GENERATED','Lawyer brief regenerated from current findings (approved findings marked ✓)');
+  saveState();
 }
+function regenerateBriefManual(){
+  if(briefEdited&&!confirm('Regenerating will replace your edited brief. Continue?')) return;
+  regenerateBrief(false,true);
+}
+window.regenerateBriefManual=regenerateBriefManual;
 function copyBrief(){
   navigator.clipboard.writeText(document.getElementById('brief').value)
     .then(()=>{audit('BRIEF COPIED','Brief copied to clipboard');alert('Brief copied ✅');});
@@ -749,7 +896,13 @@ async function unlockCase(){
   }
 }
 
-if(typeof document!=='undefined'&&document.getElementById('statement')) loadSample();
+if(typeof document!=='undefined'&&document.getElementById('statement')){
+  document.getElementById('statement').addEventListener('input',()=>{scheduleAnalysis();saveState();});
+  document.getElementById('caseType').addEventListener('change',()=>{scheduleAnalysis();saveState();});
+  document.getElementById('caseName').addEventListener('input',saveState);
+  document.getElementById('brief').addEventListener('input',()=>{briefEdited=true;saveState();});
+  restoreOrSample();
+}
 </script>
 </body>
 </html>
