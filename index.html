@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CaseBrief — AI Legal Evidence Investigation | FOR07 | HACKDAY 2.0</title>
+<style>
+  :root{
+    --bg:#14110d; --panel:#1e1a14; --panel2:#26211a; --line:#3a3226;
+    --ink:#f2ead9; --muted:#b8ab90; --gold:#d9a441; --gold2:#f0c56b;
+    --green:#3fae6a; --amber:#e0a32e; --red:#d9534f; --grey:#8a8172; --violet:#9a7fd4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+  .sans{font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+  header{padding:26px 5vw 16px;border-bottom:2px solid var(--gold);display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+  h1{font-size:clamp(30px,4.5vw,46px);letter-spacing:.5px}
+  h1 .gold{color:var(--gold)}
+  .tag{color:var(--muted);font-style:italic;margin-top:4px;max-width:640px}
+  .badge{border:1px solid var(--gold);color:var(--gold2);padding:6px 14px;border-radius:20px;font-size:13px}
+  main{padding:20px 5vw 60px;display:grid;gap:20px;max-width:1400px;margin:0 auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  section.signature{border:1.5px solid var(--gold)}
+  h2{font-size:20px;color:var(--gold2);margin-bottom:6px}
+  h2 .step{display:inline-block;background:var(--gold);color:#1a150c;width:26px;height:26px;border-radius:50%;text-align:center;line-height:26px;font-size:15px;margin-right:8px;font-family:sans-serif;font-weight:700}
+  .sig-tag{font-family:sans-serif;font-size:11px;font-weight:800;letter-spacing:1.2px;color:#1a150c;background:var(--gold2);border-radius:4px;padding:2px 8px;vertical-align:middle;margin-left:8px}
+  .hint{color:var(--muted);font-size:13.5px;margin-bottom:12px;font-style:italic}
+  textarea,input,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:11px;font-size:14.5px;font-family:'Segoe UI',system-ui,sans-serif}
+  textarea{min-height:150px;resize:vertical;line-height:1.55}
+  button{background:var(--gold);color:#1a150c;border:none;padding:12px 22px;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;font-family:sans-serif}
+  button:hover{background:var(--gold2)}
+  button.ghost{background:transparent;border:1px solid var(--gold);color:var(--gold2);padding:9px 16px;font-size:13.5px}
+  button.small{padding:5px 12px;font-size:12.5px}
+  .sigcard{background:linear-gradient(160deg,#2b2317,#1e1a14);border:1.5px solid var(--gold);border-radius:14px;padding:18px}
+  .sigcard .k{font-family:sans-serif;font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--gold2)}
+  .sigcard h3{font-size:19px;margin:6px 0}
+  .sigcard p{color:var(--muted);font-size:14px;line-height:1.5;font-family:'Segoe UI',system-ui,sans-serif}
+  .doc{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:var(--panel2)}
+  .doc h3{font-size:16px;margin-bottom:6px}
+  .doc textarea{min-height:84px}
+  .hash{font-family:Consolas,monospace;font-size:11.5px;color:var(--gold2);word-break:break-all;margin-top:8px}
+  .hash b{color:var(--muted);font-family:sans-serif}
+  .versions{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;color:var(--muted);margin-top:6px;line-height:1.7}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .summary{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{flex:1;min-width:120px;text-align:center;border:1px solid var(--line);border-radius:12px;padding:16px 8px;background:var(--panel2)}
+  .stat .n{font-size:32px;font-weight:700;font-family:sans-serif}
+  .stat .l{color:var(--muted);font-size:12.5px}
+  table{width:100%;border-collapse:collapse;font-family:'Segoe UI',system-ui,sans-serif;font-size:13.5px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 7px;text-align:left;vertical-align:top}
+  th{color:var(--gold2)}
+  .pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:12px;font-weight:700;color:#14110d;white-space:nowrap}
+  .p-verified{background:var(--green);color:#fff}.p-partial{background:var(--amber)}
+  .p-contradicted{background:var(--red);color:#fff}.p-none{background:var(--grey);color:#fff}
+  .p-na{background:var(--violet);color:#fff}
+  .sev{font-family:sans-serif;font-size:11px;font-weight:800;padding:2px 8px;border-radius:4px;letter-spacing:.5px}
+  .sev-High{background:var(--red);color:#fff}.sev-Medium{background:var(--amber);color:#14110d}.sev-Low{background:#4a4234;color:var(--ink)}
+  .flag{border-left:5px solid var(--red);background:var(--panel2);border-radius:8px;padding:16px;margin-bottom:14px}
+  .flag.med{border-left-color:var(--amber)} .flag.low{border-left-color:var(--grey)}
+  .flag h3{color:#f08a86;font-size:16.5px;margin-bottom:10px}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.side{grid-template-columns:1fr}}
+  .excerpt{background:#171310;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;line-height:1.55;font-family:'Segoe UI',system-ui,sans-serif}
+  .excerpt .src{color:var(--gold2);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:6px}
+  mark{background:var(--red);color:#fff;padding:1px 5px;border-radius:4px;font-weight:700}
+  .ok{color:var(--green)} .miss{color:var(--red)} .warn{color:var(--amber)} .na{color:var(--violet)}
+  ul.check{list-style:none;font-family:'Segoe UI',system-ui,sans-serif;font-size:14.5px;line-height:1.5}
+  ul.check li{margin-bottom:10px}
+  ul.check .why{display:block;color:var(--muted);font-size:12.5px;margin-left:26px}
+  .gap{border-left:5px solid var(--violet);background:var(--panel2);border-radius:8px;padding:13px 16px;margin-bottom:11px;font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.55}
+  .gap b{color:#c9b3f2}
+  ol.queue{font-family:'Segoe UI',system-ui,sans-serif;font-size:14.5px;line-height:1.6;padding-left:22px}
+  ol.queue li{margin-bottom:9px}
+  .entity{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px;line-height:1.55}
+  .lanes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:700px){.lanes{grid-template-columns:1fr}}
+  .lane h3{font-family:sans-serif;font-size:13px;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+  .tl{font-family:'Segoe UI',system-ui,sans-serif;font-size:13.5px}
+  .tl div{padding:9px 12px;border-left:3px solid var(--gold);margin:0 0 8px 4px;background:var(--panel2);border-radius:0 8px 8px 0}
+  .tl.doclane div{border-left-color:var(--green)}
+  .tl .conflict{border-left-color:var(--red)!important}
+  .audit{font-family:Consolas,monospace;font-size:12.5px;line-height:1.9;color:var(--muted);max-height:260px;overflow:auto}
+  .audit b{color:var(--gold2)}
+  #brief{width:100%;min-height:420px;white-space:pre-wrap;font-family:Georgia,serif;font-size:15px;line-height:1.7;background:#f7f1e2;color:#241d12;border-radius:10px;padding:24px;border:none}
+  .srclink{color:var(--gold2);cursor:pointer;text-decoration:underline dotted;font-size:12.5px;font-family:sans-serif;background:none;border:none;padding:0;font-weight:400}
+  .srclink:hover{color:var(--gold)}
+  #sourceViewer{position:fixed;inset:auto 4vw 4vh 4vw;z-index:50;background:#211b12;border:2px solid var(--gold);border-radius:14px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
+  #lockOverlay{position:fixed;inset:0;z-index:60;background:rgba(10,8,5,.96);display:flex;align-items:center;justify-content:center}
+  #lockOverlay .box{background:var(--panel);border:1.5px solid var(--gold);border-radius:16px;padding:34px;max-width:420px;width:90%;text-align:center}
+  .conf{font-family:sans-serif;font-size:12px;color:var(--muted)}
+  .confbar{display:inline-block;width:52px;height:7px;background:#3a3226;border-radius:4px;vertical-align:middle;overflow:hidden}
+  .confbar i{display:block;height:100%;background:var(--gold)}
+  input[type=checkbox]{width:auto;transform:scale(1.25);accent-color:var(--gold)}
+  input.claimEdit{padding:5px 8px;font-size:13px;margin-top:5px}
+  footer{padding:18px 5vw;color:var(--muted);font-size:13px;border-top:1px solid var(--line);text-align:center}
+  details.more{border:1px solid var(--line);border-radius:14px;padding:6px 20px;background:transparent}
+  details.more>summary{cursor:pointer;color:var(--muted);font-family:sans-serif;font-size:14px;padding:12px 0;list-style:none}
+  details.more>summary::-webkit-details-marker{display:none}
+  details.more>summary:hover{color:var(--gold2)}
+  details.more section{background:transparent;border:none;padding:14px 0;border-top:1px solid var(--line);border-radius:0}
+  details.more h2{font-size:16px;color:var(--muted)}
+  .hidden{display:none!important}
+  @media print{
+    body>*{display:none!important}
+    main{display:block!important;padding:0}
+    main>*{display:none!important}
+    #briefWrap{display:block!important;border:none;padding:0;background:#fff}
+    #briefWrap h2,#briefWrap .hint,#briefWrap .actions{display:none!important}
+    #brief{background:#fff;color:#000;min-height:auto}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Case<span class="gold">Brief</span></h1>
+    <div class="tag">AI-powered legal evidence investigation &amp; case preparation — the client's story, checked against the evidence, before court, not in court.</div>
+  </div>
+  <div>
+    <div class="badge sans">HACKDAY 2.0 · FOR07 Contradiction Hunter · Dummy data only</div>
+    <div class="actions" style="margin-top:10px;justify-content:flex-end">
+      <input id="caseName" value="Desai v. Sharma — Money Recovery" style="width:270px;padding:8px 11px" aria-label="Case name">
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Three signature innovations -->
+  <div class="grid3">
+    <div class="sigcard"><div class="k">SIGNATURE INNOVATION 1</div><h3>Claim–Evidence Matrix</h3><p>What does the evidence support? Every client claim classified — Verified, Partial, Contradicted, No evidence, or Not Assessable.</p></div>
+    <div class="sigcard"><div class="k">SIGNATURE INNOVATION 2</div><h3>Evidence Gap Detector</h3><p>What is still missing? For each claim, exactly what information is needed to establish it — before filing, not during cross-examination.</p></div>
+    <div class="sigcard"><div class="k">SIGNATURE INNOVATION 3</div><h3>Source Traceability</h3><p>Where is the proof? Every finding links to its source document, section/line reference and original excerpt. Click any source to see it.</p></div>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2><span class="step">1</span>Client Statement Intake</h2>
+      <p class="hint">What the client told the lawyer — converted into structured, checkable claims. Edit freely; analysis re-runs on your text.</p>
+      <textarea id="statement"></textarea>
+      <p class="hint" style="margin-top:10px">Case type (drives the missing-document checklist):</p>
+      <select id="caseType">
+        <option>Money Recovery</option>
+        <option>Cheque Bounce</option>
+        <option>Property Dispute</option>
+        <option>Consumer Complaint</option>
+      </select>
+    </section>
+
+    <section>
+      <h2><span class="step">2</span>Evidence Locker</h2>
+      <p class="hint">Originals are SHA-256 fingerprinted on entry and preserved. Edits create new versions — the original fingerprint never changes.</p>
+      <div id="docs"></div>
+      <div class="actions"><button class="ghost" onclick="addDoc('','',true)">+ Add document</button></div>
+    </section>
+  </div>
+
+  <div class="actions" style="justify-content:center">
+    <button onclick="runAnalysis(true)" style="font-size:17px;padding:15px 38px">⚖️ Analyse Case</button>
+    <button class="ghost" onclick="loadSample()">↺ Reload sample case</button>
+  </div>
+
+  <section id="results" class="hidden">
+    <h2>Case Health at a Glance</h2>
+    <p class="hint">Flags mean <b>“needs review”</b> — a prompt for the lawyer to ask, never proof that anyone is lying. Extraction confidence (how sure we read it) is shown separately from evidence support (whether documents back it).</p>
+    <div class="summary" id="stats"></div>
+  </section>
+
+  <section id="matrixWrap" class="hidden signature">
+    <h2><span class="step">3</span>Claim–Evidence Matrix</h2>
+    <p class="hint">Five classifications. Lawyer review: tick <b>Approve</b> or correct the claim value — only approved findings are marked lawyer-approved in the brief.</p>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Claim (from client)</th><th>Type</th><th>Extraction confidence</th><th>Evidence support</th><th>Severity</th><th>Evidence says (source)</th><th>Lawyer review</th></tr></thead>
+      <tbody id="matrix"></tbody>
+    </table></div>
+  </section>
+
+  <section id="flagsWrap" class="hidden">
+    <h2><span class="step">4</span>Mismatch Flags — Needs Review</h2>
+    <div id="flags"></div>
+  </section>
+
+  <section id="gapsWrap" class="hidden signature">
+    <h2><span class="step">5</span>Evidence Gap Detector</h2>
+    <p class="hint">What is still missing to establish each claim — the gaps opposing counsel would find first.</p>
+    <div id="gaps"></div>
+  </section>
+
+  <div class="grid2">
+    <section id="queueWrap" class="hidden">
+      <h2><span class="step">6</span>Client Clarification Queue</h2>
+      <p class="hint">Auto-generated from mismatches, gaps and missing documents — ask these before filing.</p>
+      <ol class="queue" id="queue"></ol>
+    </section>
+    <section id="checkWrap" class="hidden">
+      <h2><span class="step">7</span>Missing Document Checklist</h2>
+      <ul class="check" id="checklist"></ul>
+    </section>
+  </div>
+
+  <section id="tlWrap" class="hidden">
+      <h2><span class="step">8</span>Case Timeline</h2>
+      <div class="lanes">
+        <div class="lane"><h3 style="color:var(--gold2)">🗣 Client-reported</h3><div class="tl" id="tlClient"></div></div>
+        <div class="lane"><h3 style="color:var(--green)">📄 Document-supported</h3><div class="tl doclane" id="tlDocs"></div></div>
+      </div>
+  </section>
+
+  <section id="briefWrap" class="hidden">
+    <h2><span class="step">9</span>Lawyer Brief — Editable, Evidence-Linked</h2>
+    <p class="hint">Edit before export. Every finding carries its source reference inline; lawyer-approved findings are marked ✓.</p>
+    <textarea id="brief" aria-label="Lawyer brief"></textarea>
+    <div class="actions" style="margin-top:14px">
+      <button onclick="regenerateBrief()">↻ Regenerate from approved findings</button>
+      <button class="ghost" onclick="copyBrief()">📋 Copy brief</button>
+      <button class="ghost" onclick="window.print()">🖨 Print / Save PDF</button>
+    </div>
+  </section>
+
+  <details class="more">
+    <summary>More — entity matching · audit trail · case lock ▾</summary>
+    <section id="entityWrap" class="hidden">
+      <h2>Cross-Document Entity Matching</h2>
+      <p class="hint">Names, amounts, dates and references compared across documents. Possible matches are flagged — never assumed to be the same person or event.</p>
+      <div id="entities"></div>
+    </section>
+
+  <section id="auditWrap">
+    <h2>Evidence Audit Trail</h2>
+    <p class="hint">Uploads, edits, versions, analysis runs and lawyer-review actions — timestamped, originals preserved.</p>
+    <div class="audit" id="audit"></div>
+  </section>
+
+    <section>
+      <h2>Confidential Workspace</h2>
+      <p class="hint">Demo-level PIN lock for this case workspace — not production security. PIN is stored only as a SHA-256 hash.</p>
+      <button class="ghost" id="lockBtn" onclick="toggleLock()">🔒 Lock case</button>
+    </section>
+  </details>
+</main>
+
+<div id="sourceViewer" class="hidden">
+  <div class="actions" style="justify-content:space-between">
+    <h2 style="margin:0">🔎 Source Traceability</h2>
+    <button class="ghost" onclick="document.getElementById('sourceViewer').classList.add('hidden')">✕ Close</button>
+  </div>
+  <div id="sourceBody" style="margin-top:12px"></div>
+</div>
+
+<div id="lockOverlay" class="hidden">
+  <div class="box">
+    <h2>🔒 Case Locked</h2>
+    <p class="hint" id="lockCaseName"></p>
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="Enter demo PIN" style="text-align:center">
+    <div class="actions" style="justify-content:center;margin-top:14px">
+      <button onclick="unlockCase()">Unlock</button>
+    </div>
+    <p class="hint" style="margin-top:12px">Demo-level lock for the hackathon prototype — not production security. PIN is stored only as a SHA-256 hash.</p>
+    <p id="pinError" class="miss sans" style="font-size:13px"></p>
+  </div>
+</div>
+
+<footer>CaseBrief · HACKDAY 2.0 · FOR07 — Contradiction Hunter · All sample data is fictional. Flags are review prompts with source excerpts, not proof of wrongdoing.</footer>
+
+<script>
+/* ================= CORE ANALYSIS (pure functions, node-testable) ================= */
+const MONTHS={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+/* Extraction confidence = how reliably the pattern reads this fact type.
+   Deliberately separate from evidence support (whether documents back it). */
+const CONFIDENCE={Date:0.98,Amount:0.97,Vehicle:0.99,Reference:0.95,Location:0.85,Person:0.80,Timeframe:0.60};
+
+function excerptAround(text, idx, len){
+  const s=Math.max(0,idx-70), e=Math.min(text.length, idx+len+70);
+  return (s>0?'…':'')+text.slice(s,e).replace(/\s+/g,' ').trim()+(e<text.length?'…':'');
+}
+function lineRef(text, idx){ return '§'+(text.slice(0,idx).split(/\n|(?<=\.)\s+/).length); }
+
+function extractFacts(text){
+  const facts=[]; let m;
+  const push=(type,value,raw,idx)=>facts.push({type,value,raw,excerpt:excerptAround(text,idx,raw.length),
+    ref:lineRef(text,idx),confidence:CONFIDENCE[type]||0.7});
+  const dateRe=/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/gi;
+  while((m=dateRe.exec(text)))
+    push('Date',m[3]+'-'+String(MONTHS[m[2].toLowerCase()]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0'),m[0],m.index);
+  const amtRe=/(?:₹|Rs\.?|INR)\s?([\d][\d,]*)/g;
+  while((m=amtRe.exec(text))) push('Amount',String(parseInt(m[1].replace(/,/g,''),10)),m[0],m.index);
+  const roadRe=/([A-Z][A-Za-z]+(?:\s[A-Z][A-Za-z]+)?\s(?:Road|Street|Nagar|Layout|Chowk))/g;
+  while((m=roadRe.exec(text))) push('Location',m[1].toLowerCase(),m[1],m.index);
+  const vehRe=/\b([A-Z]{2}-\d{2}-[A-Z]{1,2}-\d{4})\b/g;
+  while((m=vehRe.exec(text))) push('Vehicle',m[1],m[1],m.index);
+  const refRe=/\b(?:UTR|Ref(?:erence)?(?:\s*No\.?)?)[:\s]+([A-Z0-9]{6,})/gi;
+  while((m=refRe.exec(text))) push('Reference',m[1].toUpperCase(),m[0],m.index);
+  const nameRe=/(?:Mr\.|Mrs\.|Ms\.)\s([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/g;
+  while((m=nameRe.exec(text))) push('Person',m[1].toLowerCase(),m[0],m.index);
+  const signedRe=/Signed:\s*([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/g;
+  while((m=signedRe.exec(text))) push('Person',m[1].toLowerCase(),m[1],m.index);
+  /* Relative timeframes cannot be verified against documents without an anchor date */
+  const tfRe=/\b(within\s+(?:one|two|three|\d+)\s+(?:day|week|month)s?|last\s+(?:week|month)|next\s+(?:week|month))\b/gi;
+  while((m=tfRe.exec(text))) push('Timeframe',m[1].toLowerCase(),m[1],m.index);
+  return facts;
+}
+
+function severityFor(row){
+  if(row.status==='Verified') return null;
+  if(row.status==='Not Assessable') return 'Low';
+  if(row.status==='No evidence') return row.type==='Amount'||row.type==='Person'?'High':'Medium';
+  if(row.status==='Partially supported') return 'Medium';
+  /* Contradicted */
+  if(row.type==='Amount'&&row.evidence){
+    const a=+row.value,b=+row.evidence.value, pct=Math.abs(a-b)/Math.max(a,b);
+    return pct>0.2?'High':pct>0.05?'Medium':'Low';
+  }
+  if(row.type==='Date'&&row.evidence){
+    const days=Math.abs((new Date(row.value)-new Date(row.evidence.value))/86400000);
+    return days>7?'High':days>1?'Medium':'Low';
+  }
+  if(row.type==='Location'||row.type==='Vehicle'||row.type==='Reference') return 'High';
+  return 'Medium';
+}
+
+function analyse(statement, docs){
+  const claims=extractFacts(statement);
+  const docFacts=[];
+  docs.forEach(d=>extractFacts(d.text).forEach(f=>docFacts.push({...f,doc:d.title})));
+  const seen=new Set(), rows=[];
+  for(const c of claims){
+    const key=c.type+'|'+c.value;
+    if(seen.has(key)) continue; seen.add(key);
+    let row;
+    if(c.type==='Timeframe'){
+      row={...c,status:'Not Assessable',evidence:null,
+        reason:'Relative timeframe with no anchor date — documents cannot confirm or refute it as stated.'};
+    } else {
+      const sameType=docFacts.filter(f=>f.type===c.type);
+      const exact=sameType.find(f=>f.value===c.value);
+      if(exact) row={...c,status:'Verified',evidence:exact};
+      else if(c.type==='Person'&&sameType.find(f=>f.value.split(' ')[0]===c.value.split(' ')[0]))
+        row={...c,status:'Partially supported',evidence:sameType.find(f=>f.value.split(' ')[0]===c.value.split(' ')[0]),
+          reason:'First name matches; full identity not established in documents.'};
+      else if(sameType.length){
+        const claimVals=new Set(claims.filter(x=>x.type===c.type).map(x=>x.value));
+        row={...c,status:'Contradicted',evidence:sameType.find(f=>!claimVals.has(f.value))||sameType[0]};
+      }
+      else row={...c,status:'No evidence',evidence:null};
+    }
+    row.severity=severityFor(row);
+    row.id='claim-'+rows.length;
+    rows.push(row);
+  }
+  return rows;
+}
+
+/* ---- Signature 2: Evidence Gap Detector ---- */
+function evidenceGaps(rows, docs, checks){
+  const gaps=[];
+  const allText=docs.map(d=>(d.title+' '+d.text).toLowerCase()).join('\n');
+  const hasTransferTrail=/bank|transfer|utr|neft|imps|upi/.test(allText);
+  for(const r of rows){
+    if(r.status==='Contradicted')
+      gaps.push({claim:r,severity:r.severity,gap:`Conflicting ${r.type.toLowerCase()} values ("${r.raw}" vs "${r.evidence.raw}" in ${r.evidence.doc}) — no authoritative source identified yet to settle which is correct.`});
+    else if(r.status==='No evidence')
+      gaps.push({claim:r,severity:r.severity,gap:`No document establishes the ${r.type.toLowerCase()} "${r.raw}" — obtain a corroborating record before relying on it.`});
+    else if(r.status==='Partially supported')
+      gaps.push({claim:r,severity:r.severity,gap:`"${r.raw}" is only partly established — documents show "${r.evidence.raw}" (${r.evidence.doc}); full legal identity (surname / ID proof) is missing.`});
+    else if(r.status==='Not Assessable')
+      gaps.push({claim:r,severity:'Low',gap:`"${r.raw}" is relative, not a date — pin it to an exact calendar date so it can be checked against documents.`});
+    else if(r.status==='Verified'&&r.type==='Amount'&&!hasTransferTrail)
+      gaps.push({claim:r,severity:'Medium',gap:`Amount ${r.raw} is acknowledged, but payment was cash — no bank/transfer trail independently proves who received it. Recipient identity rests on the acknowledgement alone.`});
+    else if(r.status==='Verified'&&r.type==='Vehicle')
+      gaps.push({claim:r,severity:'Low',gap:`Vehicle ${r.raw} appears in documents, but ownership/registration record linking it to the opposite party is not in the file.`});
+    else if(r.status==='Verified'&&r.type==='Location')
+      gaps.push({claim:r,severity:'Low',gap:`Location ${r.raw} is documented, but no independent witness/CCTV record corroborates presence there.`});
+  }
+  /* Amount claimed but recipient identity gap even when contradicted */
+  const amt=rows.find(r=>r.type==='Amount');
+  if(amt&&!hasTransferTrail&&amt.status!=='Verified')
+    gaps.push({claim:amt,severity:'High',gap:`Payment of ${amt.raw} has no bank/transfer trail in the file — a receipt confirms a sum changed hands, but the recipient's identity is not independently established.`});
+  (checks||[]).filter(c=>!c.present).forEach(c=>
+    gaps.push({claim:null,severity:'Medium',gap:`Missing document: ${c.label}. ${c.why}`}));
+  const order={High:0,Medium:1,Low:2};
+  return gaps.sort((a,b)=>order[a.severity]-order[b.severity]);
+}
+
+/* ---- Client Clarification Queue ---- */
+function clarificationQueue(rows, gaps, checks){
+  const qs=[]; const seen=new Set();
+  const add=(q,sev)=>{ if(!seen.has(q)){seen.add(q);qs.push({q,severity:sev||'Medium'});} };
+  rows.filter(r=>r.status==='Contradicted').forEach(r=>
+    add(`Your statement says ${r.raw}, but ${r.evidence.doc} says ${r.evidence.raw} — can you help me understand which is correct?`,r.severity));
+  rows.filter(r=>r.status==='Partially supported').forEach(r=>
+    add(`Can you confirm the full legal name and ID details of ${r.raw}? Documents only show "${r.evidence.raw}".`,'Medium'));
+  rows.filter(r=>r.status==='No evidence').forEach(r=>
+    add(`Do you have any document that proves the ${r.type.toLowerCase()} "${r.raw}"?`,'High'));
+  rows.filter(r=>r.status==='Not Assessable').forEach(r=>
+    add(`When you say "${r.raw}", what exact date do you mean?`,'Low'));
+  const amt=rows.find(r=>r.type==='Amount');
+  if(amt) add(`Can you confirm who received the ${amt.raw} payment, and is there any bank/transfer record of it?`,'High');
+  (checks||[]).filter(c=>!c.present).forEach(c=>add(`Can you arrange: ${c.label}?`,'Medium'));
+  const order={High:0,Medium:1,Low:2};
+  return qs.sort((a,b)=>order[a.severity]-order[b.severity]);
+}
+
+/* ---- Cross-Document Entity Matching ---- */
+function entityMatches(docs){
+  const perDoc=docs.map(d=>({title:d.title,facts:extractFacts(d.text)}));
+  const out=[];
+  for(let i=0;i<perDoc.length;i++)for(let j=i+1;j<perDoc.length;j++){
+    const A=perDoc[i],B=perDoc[j];
+    for(const a of A.facts)for(const b of B.facts){
+      if(a.type!==b.type||a.type==='Timeframe') continue;
+      if(a.value===b.value&&!(a.type==='Person'&&a.value.split(' ').length<2))
+        out.push({type:a.type,kind:'Exact match',a:{...a,doc:A.title},b:{...b,doc:B.title},
+          note:`Same ${a.type.toLowerCase()} "${a.raw}" appears in both documents — consistent.`});
+      else if(a.type==='Person'&&a.value.split(' ')[0]===b.value.split(' ')[0])
+        out.push({type:a.type,kind:'Possible match',a:{...a,doc:A.title},b:{...b,doc:B.title},
+          note:`"${a.raw}" (${A.title}) and "${b.raw}" (${B.title}) may be the same person — not assumed; identity needs ID proof.`});
+      else if(a.type==='Amount'||a.type==='Reference')
+        out.push({type:a.type,kind:'Inconsistency',a:{...a,doc:A.title},b:{...b,doc:B.title},
+          note:`${a.type} differs across documents: "${a.raw}" (${A.title}) vs "${b.raw}" (${B.title}) — needs review.`});
+    }
+  }
+  const seen=new Set();
+  return out.filter(e=>{const k=e.kind+e.type+e.a.value+e.b.value+e.a.doc+e.b.doc;
+    if(seen.has(k))return false;seen.add(k);return true;});
+}
+
+const CHECKLISTS={
+  'Money Recovery':[
+    ['Loan agreement / promissory note',['agreement','promissory'],'Proves the loan existed and its repayment terms.'],
+    ['Payment receipt / bank transfer proof',['receipt','transfer','bank'],'Proves money actually changed hands, and how much.'],
+    ['FIR / police complaint copy',['fir','complaint'],'Records threats/refusal contemporaneously; supports urgency.'],
+    ['ID proof of opposite party',['id proof','aadhaar','pan'],'Establishes the borrower\'s full legal identity for the plaint.'],
+    ['Chat / message records',['chat','message','whatsapp'],'Shows demands for repayment and any admissions.'],
+    ['Legal notice copy',['notice'],'Pre-suit notice strengthens the claim and interest demand.']],
+  'Cheque Bounce':[
+    ['Original cheque copy',['cheque'],'The instrument itself — foundation of a S.138 complaint.'],
+    ['Bank return memo',['return memo','dishonour'],'Official proof of dishonour and its reason.'],
+    ['Legal notice copy',['notice'],'Statutory notice within 30 days is mandatory.'],
+    ['Loan agreement / invoice',['agreement','invoice'],'Proves a legally enforceable debt behind the cheque.'],
+    ['ID proof of opposite party',['id proof','aadhaar','pan'],'Identifies the drawer for summons.']],
+  'Property Dispute':[
+    ['Sale deed / title document',['deed','title'],'Root of title — who owns what.'],
+    ['Encumbrance certificate',['encumbrance'],'Shows mortgages/charges on the property.'],
+    ['Tax receipts',['tax'],'Evidence of possession and payment history.'],
+    ['Survey sketch',['survey','sketch'],'Fixes boundaries — most disputes are boundary disputes.'],
+    ['ID proof of parties',['id proof','aadhaar','pan'],'Links parties to the title documents.']],
+  'Consumer Complaint':[
+    ['Purchase invoice / bill',['invoice','bill'],'Proves purchase, price and seller.'],
+    ['Warranty card',['warranty'],'Establishes the service promise that was broken.'],
+    ['Complaint correspondence',['complaint','email','chat'],'Shows the seller was given a chance to fix it.'],
+    ['Product photos',['photo'],'Visual proof of defect/damage.'],
+    ['ID proof of complainant',['id proof','aadhaar','pan'],'Required by consumer forums for filing.']]
+};
+function checklist(caseType, docs){
+  const hay=docs.map(d=>(d.title+' '+d.text).toLowerCase()).join('\n');
+  return (CHECKLISTS[caseType]||[]).map(([label,keys,why])=>({label,why,present:keys.some(k=>hay.includes(k))}));
+}
+
+function timeline(statement, docs){
+  const client=extractFacts(statement).filter(f=>f.type==='Date')
+    .map(f=>({date:f.value,raw:f.raw,source:'Client statement',excerpt:f.excerpt,lane:'client'}));
+  const docItems=[];
+  docs.forEach(d=>extractFacts(d.text).filter(f=>f.type==='Date')
+    .forEach(f=>docItems.push({date:f.value,raw:f.raw,source:d.title,excerpt:f.excerpt,lane:'document',ref:f.ref})));
+  const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
+  return {client:client.sort(byDate),documents:docItems.sort(byDate)};
+}
+
+/* ---- Audit trail (pure helpers) ---- */
+function makeAuditEntry(action, detail, ts){
+  return {ts:ts||new Date().toISOString(),action,detail};
+}
+function auditLine(e){ return `[${e.ts}] ${e.action} — ${e.detail}`; }
+
+async function sha256(text){
+  const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+if(typeof module!=='undefined') module.exports={extractFacts,analyse,evidenceGaps,clarificationQueue,
+  entityMatches,checklist,timeline,sha256,severityFor,makeAuditEntry,auditLine,CHECKLISTS,CONFIDENCE};
+</script>
+
+<script>
+/* ================= SAMPLE CASE (fictional, 3 planted mismatches) ================= */
+const SAMPLE_STATEMENT=
+`My name is Anita Desai. On 1 December 2026, Mr. Rohan Sharma took a friendly loan from me and signed an agreement at my home. `+
+`I gave him ₹50,000 in cash. He promised to return it within one month. `+
+`On 5 December 2026, I met him near MG Road, Bengaluru to ask for the money back. He arrived in his car, number KA-05-MN-4321, and refused to pay. `+
+`He also threatened me and drove away. I want to file a money recovery case against Mr. Rohan Sharma.`;
+
+const SAMPLE_DOCS=[
+ {title:'Loan Agreement (signed copy)',
+  text:`Friendly Loan Agreement dated 1 December 2026 between Anita Desai and Mr. Rohan. The borrower acknowledges receiving the loan amount in cash and agrees to repay within one month. Signed by both parties.`},
+ {title:'Cash Receipt',
+  text:`Received with thanks from Anita Desai the sum of ₹35,000 towards friendly loan. Signed: Rohan. Date of receipt: 1 December 2026.`},
+ {title:'FIR Copy — Police Station',
+  text:`FIR registered on 7 December 2026. Complainant Anita Desai states that on 7 December 2026 near Brigade Road, Bengaluru, the accused arrived in vehicle KA-05-MN-4321, refused to repay the loan and threatened the complainant before leaving.`},
+ {title:'WhatsApp Chat Export',
+  text:`Chat between Anita and Rohan. Anita: Please return my money this week. Rohan: I need more time, please wait. Anita: You promised one month.`}
+];
+
+/* ================= STATE + AUDIT ================= */
+let auditLog=[], docCount=0, lastRows=[], lastGaps=[], lastChecks=[], lastQueue=[], reviewState={};
+function audit(action,detail){
+  auditLog.push(makeAuditEntry(action,detail,new Date().toLocaleString('en-IN',{hour12:false})));
+  const el=document.getElementById('audit');
+  if(el) el.innerHTML=auditLog.map(e=>`<div><b>${esc(e.ts)}</b> ${esc(e.action)} — ${esc(e.detail)}</div>`).join('');
+  if(el) el.scrollTop=el.scrollHeight;
+}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function highlight(excerpt, raw){
+  const i=excerpt.toLowerCase().indexOf(String(raw).toLowerCase());
+  if(i<0) return esc(excerpt);
+  return esc(excerpt.slice(0,i))+'<mark>'+esc(excerpt.slice(i,i+raw.length))+'</mark>'+esc(excerpt.slice(i+raw.length));
+}
+
+/* ================= EVIDENCE LOCKER (versions + original preserved) ================= */
+function addDoc(title,text,announce){
+  docCount++;
+  const div=document.createElement('div'); div.className='doc'; div.id='doc'+docCount;
+  div.dataset.version='0'; div.dataset.originalHash='';
+  div.innerHTML=`<input class="docTitle" value="${esc(title).replace(/"/g,'&quot;')}" placeholder="Document title">
+    <textarea class="docText" style="margin-top:8px" placeholder="Paste document text (dummy data only)">${esc(text)}</textarea>
+    <div class="hash"><b>SHA-256 (current version):</b> <span class="hashVal">computing…</span></div>
+    <div class="versions"></div>`;
+  document.getElementById('docs').appendChild(div);
+  let timer=null;
+  const fingerprint=async(isEdit)=>{
+    const t=div.querySelector('.docTitle').value, x=div.querySelector('.docText').value;
+    const h=await sha256(t+'\n'+x);
+    const prev=div.querySelector('.hashVal').textContent;
+    div.querySelector('.hashVal').textContent=h;
+    if(!div.dataset.originalHash){
+      div.dataset.originalHash=h; div.dataset.version='1';
+      div.querySelector('.versions').innerHTML=
+        `v1 (original, preserved): <span style="font-family:Consolas,monospace">${h.slice(0,16)}…</span>`;
+      audit('DOCUMENT ADDED',`"${t||'Untitled'}" fingerprinted, original SHA-256 ${h.slice(0,16)}…`);
+    } else if(isEdit&&h!==prev&&prev.length===64){
+      const v=+div.dataset.version+1; div.dataset.version=String(v);
+      div.querySelector('.versions').innerHTML+=
+        `<br>v${v} (edited ${new Date().toLocaleTimeString('en-IN',{hour12:false})}): <span style="font-family:Consolas,monospace">${h.slice(0,16)}…</span> — original v1 fingerprint unchanged`;
+      audit('DOCUMENT EDITED',`"${t||'Untitled'}" → version ${v}, new fingerprint ${h.slice(0,16)}… (original preserved)`);
+    }
+  };
+  const onEdit=()=>{clearTimeout(timer);timer=setTimeout(()=>fingerprint(true),900);};
+  div.querySelector('.docText').addEventListener('input',onEdit);
+  div.querySelector('.docTitle').addEventListener('input',onEdit);
+  fingerprint(false);
+  if(announce) audit('DOCUMENT SLOT OPENED','Blank document added to locker');
+  return div;
+}
+function collectDocs(){
+  return [...document.querySelectorAll('.doc')].map(d=>({
+    title:d.querySelector('.docTitle').value||'Untitled document',
+    text:d.querySelector('.docText').value,
+    version:d.dataset.version, originalHash:d.dataset.originalHash}));
+}
+function loadSample(){
+  document.getElementById('statement').value=SAMPLE_STATEMENT;
+  document.getElementById('docs').innerHTML=''; docCount=0; reviewState={};
+  audit('CASE LOADED','Sample case (fictional) loaded into confidential workspace');
+  SAMPLE_DOCS.forEach(d=>addDoc(d.title,d.text));
+  setTimeout(()=>runAnalysis(false),350);
+}
+
+/* ================= SOURCE TRACEABILITY VIEWER ================= */
+function showSource(docTitle, ref, excerpt, raw){
+  document.getElementById('sourceBody').innerHTML=
+    `<div class="excerpt"><span class="src">${esc(docTitle)} · ${esc(ref||'§1')}</span>${highlight(excerpt,raw)}</div>
+     <p class="hint" style="margin-top:10px">Original excerpt, unedited. The highlighted value is exactly what the finding rests on — verify it yourself before relying on it.</p>`;
+  document.getElementById('sourceViewer').classList.remove('hidden');
+  audit('SOURCE VIEWED',`${docTitle} ${ref||''}`);
+}
+window.showSource=showSource;
+const srcBtn=(doc,ref,excerpt,raw,label)=>
+  `<button class="srclink" onclick="showSource(${JSON.stringify(doc)},${JSON.stringify(ref||'§1')},${JSON.stringify(excerpt)},${JSON.stringify(raw)})">${esc(label||('🔎 '+doc+' '+(ref||'')))}</button>`;
+
+/* ================= ANALYSIS + RENDER ================= */
+async function runAnalysis(manual){
+  const statement=document.getElementById('statement').value;
+  const docs=collectDocs();
+  const caseType=document.getElementById('caseType').value;
+  lastRows=analyse(statement,docs);
+  lastChecks=checklist(caseType,docs);
+  lastGaps=evidenceGaps(lastRows,docs,lastChecks);
+  lastQueue=clarificationQueue(lastRows,lastGaps,lastChecks);
+  const entities=entityMatches(docs);
+  const counts={'Verified':0,'Partially supported':0,'Contradicted':0,'No evidence':0,'Not Assessable':0};
+  lastRows.forEach(r=>counts[r.status]++);
+  audit('ANALYSIS RUN',`${lastRows.length} claims · ${counts['Contradicted']} contradicted · ${lastGaps.length} evidence gaps · ${lastQueue.length} clarification questions`);
+
+  document.getElementById('stats').innerHTML=
+    `<div class="stat"><div class="n ok">${counts['Verified']}</div><div class="l">✅ Verified</div></div>
+     <div class="stat"><div class="n warn">${counts['Partially supported']}</div><div class="l">⚠️ Partially supported</div></div>
+     <div class="stat"><div class="n miss">${counts['Contradicted']}</div><div class="l">🔴 Contradicted — needs review</div></div>
+     <div class="stat"><div class="n" style="color:var(--grey)">${counts['No evidence']}</div><div class="l">❓ No evidence yet</div></div>
+     <div class="stat"><div class="n na">${counts['Not Assessable']}</div><div class="l">🟣 Not Assessable</div></div>
+     <div class="stat"><div class="n" style="color:var(--gold2)">${lastGaps.length}</div><div class="l">🕳 Evidence gaps</div></div>`;
+
+  const pill={'Verified':'p-verified','Partially supported':'p-partial','Contradicted':'p-contradicted','No evidence':'p-none','Not Assessable':'p-na'};
+  document.getElementById('matrix').innerHTML=lastRows.map(r=>{
+    const st=reviewState[r.id]||{};
+    return `<tr>
+     <td><b>${esc(st.corrected||r.raw)}</b>${st.corrected?`<br><span class="conf">corrected by lawyer (was: ${esc(r.raw)})</span>`:''}
+       <br>${srcBtn('Client statement',r.ref,r.excerpt,r.raw,'🔎 statement '+r.ref)}</td>
+     <td>${r.type}</td>
+     <td><span class="confbar"><i style="width:${Math.round(r.confidence*100)}%"></i></span> <span class="conf">${Math.round(r.confidence*100)}%</span></td>
+     <td><span class="pill ${pill[r.status]}">${r.status}</span>${r.reason?`<br><span class="conf">${esc(r.reason)}</span>`:''}</td>
+     <td>${r.severity?`<span class="sev sev-${r.severity}">${r.severity.toUpperCase()}</span>`:'—'}</td>
+     <td>${r.evidence?esc(r.evidence.raw)+'<br>'+srcBtn(r.evidence.doc,r.evidence.ref,r.evidence.excerpt,r.evidence.raw):'—'}</td>
+     <td><label class="sans" style="font-size:12.5px"><input type="checkbox" ${st.approved?'checked':''} onchange="approveFinding('${r.id}',this.checked)"> Approve</label>
+       <input class="claimEdit" placeholder="Correct claim value…" value="${esc(st.corrected||'')}" onchange="correctFinding('${r.id}',this.value)"></td>
+    </tr>`;}).join('');
+
+  const flags=lastRows.filter(r=>r.status==='Contradicted'||r.status==='Partially supported');
+  document.getElementById('flags').innerHTML=flags.length?flags.map(r=>
+    `<div class="flag ${r.severity==='Medium'?'med':r.severity==='Low'?'low':''}">
+     <h3>${r.status==='Contradicted'?'🔴':'⚠️'} ${r.type} mismatch — needs review <span class="sev sev-${r.severity}">${r.severity.toUpperCase()} SEVERITY</span></h3>
+     <div class="side">
+       <div class="excerpt"><span class="src">Client statement · ${esc(r.ref)}</span>${highlight(r.excerpt,r.raw)}</div>
+       <div class="excerpt"><span class="src">${esc(r.evidence.doc)} · ${esc(r.evidence.ref)}</span>${highlight(r.evidence.excerpt,r.evidence.raw)}</div>
+     </div>
+     <p class="hint" style="margin-top:10px">Suggested question: “Your statement says <b>${esc(r.raw)}</b>, but ${esc(r.evidence.doc)} says <b>${esc(r.evidence.raw)}</b> — can you help me understand which is correct?”</p></div>`).join('')
+    :'<p class="ok">No mismatches found. 🎉</p>';
+
+  document.getElementById('gaps').innerHTML=lastGaps.length?lastGaps.map(g=>
+    `<div class="gap"><span class="sev sev-${g.severity}">${g.severity.toUpperCase()}</span> <b>Gap:</b> ${esc(g.gap)}</div>`).join('')
+    :'<p class="ok">No evidence gaps detected.</p>';
+
+  document.getElementById('queue').innerHTML=lastQueue.map(q=>
+    `<li><span class="sev sev-${q.severity}">${q.severity.toUpperCase()}</span> ${esc(q.q)}</li>`).join('');
+
+  document.getElementById('entities').innerHTML=entities.length?entities.map(e=>
+    `<div class="entity"><b>${esc(e.kind)} · ${esc(e.type)}</b><br>${esc(e.note)}<br>
+     ${srcBtn(e.a.doc,e.a.ref,e.a.excerpt,e.a.raw)} &nbsp; ${srcBtn(e.b.doc,e.b.ref,e.b.excerpt,e.b.raw)}</div>`).join('')
+    :'<p class="hint">No cross-document entity links found.</p>';
+
+  document.getElementById('checklist').innerHTML=lastChecks.map(c=>
+    `<li>${c.present?'<span class="ok">✅</span>':'<span class="miss">❌ Missing —</span>'} ${esc(c.label)}
+     <span class="why">Why it matters: ${esc(c.why)}</span></li>`).join('');
+
+  const tl=timeline(statement,docs);
+  const conflictDates=new Set(lastRows.filter(r=>r.type==='Date'&&r.status==='Contradicted')
+    .flatMap(r=>[r.value,r.evidence.value]));
+  const tlHtml=items=>items.length?items.map(t=>
+    `<div class="${conflictDates.has(t.date)?'conflict':''}"><b>${esc(t.raw)}</b> — ${esc(t.source)}${conflictDates.has(t.date)?' <span class="miss">⚠️ date conflict</span>':''}
+     <br><span style="color:var(--muted);font-size:12.5px">${esc(t.excerpt)}</span></div>`).join('')
+    :'<p class="hint">No dates found.</p>';
+  document.getElementById('tlClient').innerHTML=tlHtml(tl.client);
+  document.getElementById('tlDocs').innerHTML=tlHtml(tl.documents);
+
+  regenerateBrief(true);
+  ['results','matrixWrap','flagsWrap','gapsWrap','queueWrap','entityWrap','checkWrap','tlWrap','briefWrap']
+    .forEach(id=>document.getElementById(id).classList.remove('hidden'));
+}
+
+/* ================= HUMAN REVIEW ================= */
+function approveFinding(id,checked){
+  reviewState[id]={...(reviewState[id]||{}),approved:checked};
+  const r=lastRows.find(x=>x.id===id);
+  audit(checked?'FINDING APPROVED':'APPROVAL WITHDRAWN',`${r?r.type+' "'+r.raw+'"':id} ${checked?'approved by lawyer':'approval removed'}`);
+  regenerateBrief(true);
+}
+function correctFinding(id,value){
+  reviewState[id]={...(reviewState[id]||{}),corrected:value.trim()};
+  const r=lastRows.find(x=>x.id===id);
+  audit('FINDING CORRECTED',`${r?r.type+' "'+r.raw+'"':id} corrected to "${value.trim()}" by lawyer`);
+  regenerateBrief(true);
+}
+window.approveFinding=approveFinding; window.correctFinding=correctFinding;
+
+/* ================= LAWYER BRIEF (editable, evidence-linked) ================= */
+function buildBrief(){
+  const caseType=document.getElementById('caseType').value;
+  const caseName=document.getElementById('caseName').value;
+  const statement=document.getElementById('statement').value;
+  const counts={'Verified':0,'Partially supported':0,'Contradicted':0,'No evidence':0,'Not Assessable':0};
+  lastRows.forEach(r=>counts[r.status]++);
+  const mark=r=>(reviewState[r.id]&&reviewState[r.id].approved)?' ✓ [lawyer-approved]':' [pending lawyer review]';
+  const val=r=>(reviewState[r.id]&&reviewState[r.id].corrected)||r.raw;
+  const src=r=>r.evidence?` [Source: ${r.evidence.doc}, ${r.evidence.ref}]`:'';
+  const missing=lastChecks.filter(c=>!c.present);
+  return `LAWYER BRIEF — ${caseName}
+${caseType} · Generated by CaseBrief (FOR07) · ${new Date().toLocaleDateString('en-IN')}
+${'='.repeat(62)}
+
+CLIENT STATEMENT
+${statement}
+
+CLAIM–EVIDENCE MATRIX SUMMARY
+  ✅ Verified: ${counts['Verified']}   ⚠️ Partial: ${counts['Partially supported']}   🔴 Contradicted: ${counts['Contradicted']}   ❓ No evidence: ${counts['No evidence']}   🟣 Not Assessable: ${counts['Not Assessable']}
+
+VERIFIED POINTS
+${lastRows.filter(r=>r.status==='Verified').map(r=>`  ✅ ${r.type}: ${val(r)} — matches ${r.evidence.doc}${src(r)}${mark(r)}`).join('\n')||'  None'}
+
+RED FLAGS — NEEDS REVIEW
+${lastRows.filter(r=>r.status==='Contradicted'||r.status==='Partially supported')
+  .map(r=>`  ${r.status==='Contradicted'?'🔴':'⚠️'} [${r.severity}] ${r.type}: statement says "${val(r)}" [Source: Client statement, ${r.ref}] but ${r.evidence.doc} says "${r.evidence.raw}"${src(r)}${mark(r)}`).join('\n')||'  None'}
+
+EVIDENCE GAPS — WHAT IS STILL MISSING
+${lastGaps.map(g=>`  🕳 [${g.severity}] ${g.gap}`).join('\n')||'  None detected.'}
+
+MISSING DOCUMENTS
+${missing.map(c=>`  ❌ ${c.label} — ${c.why}`).join('\n')||'  None — file looks complete.'}
+
+CLIENT CLARIFICATION QUEUE
+${lastQueue.map((q,i)=>`  ${i+1}. [${q.severity}] ${q.q}`).join('\n')||'  None.'}
+
+NOTE: Flags are review prompts based on source excerpts, not proof of
+wrongdoing. Extraction confidence is separate from evidence support.
+Only findings marked ✓ were approved by the reviewing lawyer.
+All data in this demo is fictional.`;
+}
+function regenerateBrief(silent){
+  document.getElementById('brief').value=buildBrief();
+  if(!silent) audit('BRIEF GENERATED','Lawyer brief regenerated from current findings (approved findings marked ✓)');
+}
+function copyBrief(){
+  navigator.clipboard.writeText(document.getElementById('brief').value)
+    .then(()=>{audit('BRIEF COPIED','Brief copied to clipboard');alert('Brief copied ✅');});
+}
+
+/* ================= CONFIDENTIAL WORKSPACE (demo PIN lock) ================= */
+let pinHash=null;
+async function toggleLock(){
+  if(!pinHash){
+    const pin=prompt('Set a demo PIN for this case workspace (demo-level only, not production security):');
+    if(!pin) return;
+    pinHash=await sha256('casebrief-demo:'+pin);
+    audit('WORKSPACE PIN SET','Demo PIN set (stored only as SHA-256 hash)');
+  }
+  document.getElementById('lockCaseName').textContent=document.getElementById('caseName').value;
+  document.getElementById('pinInput').value='';
+  document.getElementById('pinError').textContent='';
+  document.getElementById('lockOverlay').classList.remove('hidden');
+  audit('CASE LOCKED','Confidential workspace locked');
+}
+async function unlockCase(){
+  const pin=document.getElementById('pinInput').value;
+  if(await sha256('casebrief-demo:'+pin)===pinHash){
+    document.getElementById('lockOverlay').classList.add('hidden');
+    audit('CASE UNLOCKED','Confidential workspace unlocked');
+  } else {
+    document.getElementById('pinError').textContent='Incorrect PIN — try again.';
+    audit('UNLOCK FAILED','Incorrect PIN entered');
+  }
+}
+
+if(typeof document!=='undefined'&&document.getElementById('statement')) loadSample();
+</script>
+</body>
+</html>
